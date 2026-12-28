@@ -1,0 +1,10 @@
+# 音樂檔不要放上 GitHub
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.wav
+*.ogg
+*.opus
+*.zip
+node_modules/
