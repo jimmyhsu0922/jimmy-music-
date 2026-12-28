@@ -170,3 +170,32 @@ dialog input[type=checkbox]{width:22px;height:22px;margin:0;flex:none;accent-col
 #pList label{flex:1;min-width:0;display:flex;align-items:center;gap:14px;margin:0;padding:6px 4px;min-height:60px;color:var(--text)}
 #fEdit .acts{flex-wrap:wrap}
 @media (orientation:landscape) and (max-height:520px){#pFrom{left:auto;right:30px;text-align:right;max-width:40vw}#pList{height:34dvh}}
+
+/* ---------- 歌名、歌手、時間用系統的一般字體，介面文字維持手寫 ---------- */
+#list .txt,#fList .txt,#pList .txt,#mini .txt,#pTitle,#pArtist,.times,input{font-family:-apple-system,"PingFang TC","Noto Sans TC","Noto Sans CJK TC",Roboto,sans-serif;-webkit-text-stroke:0}
+input::placeholder{font-family:"Yuluoyan","Klee Rest",sans-serif;font-size:22px;-webkit-text-stroke:.25px currentColor}
+#list .txt b,#fList .txt b,#pList .txt b,#mini .txt b{font-size:17px;font-weight:500;line-height:1.45}
+#list .txt small,#fList .txt small,#pList .txt small,#mini .txt small{font-size:14px;line-height:1.45}
+#mini .txt b{font-size:16px}
+#pTitle{font-size:25px;font-weight:600;line-height:1.35}
+#pArtist{font-size:17px;line-height:1.5;margin-top:2px}
+.times{font-size:14px}
+.search input,#pick .search input,dialog input{font-size:17px}
+
+/* ---------- 播放畫面在右、歌單在左，可以左右滑 ---------- */
+#library,#folder{touch-action:pan-y;transition:padding-right .28s cubic-bezier(.2,.8,.2,1)}
+#mini{touch-action:pan-y;transition:right .28s cubic-bezier(.2,.8,.2,1)}
+.beside #library,.beside #folder{padding-right:min(76px,calc(100vw - 76px))}
+.beside #mini{right:84px}
+#player{transform:translate3d(var(--x,100%),0,0);box-shadow:-10px 0 34px rgb(5 9 18/.5);transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
+#player.open{transform:translate3d(var(--x,0px),0,0);transition-delay:0s}
+#player.down{transform:translate3d(0,100%,0)}
+#player.drag{transition:none}
+#close{margin-left:-14px}
+#peek{position:absolute;inset:0;width:100%;height:100%}
+h1{transition:font-size .28s cubic-bezier(.2,.8,.2,1)}
+.beside h1{font-size:clamp(20px,7.2vw,29px)}
+.beside #add{padding:0 14px}
+.beside .modes{gap:8px;padding-right:12px}
+.beside .modes .btn{font-size:21px;gap:5px;padding:0 4px}
+@media (max-width:360px){.beside .modes{grid-template-columns:1fr}}

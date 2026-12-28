@@ -199,7 +199,7 @@ const libSource=()=>$('q').value.trim()?'search':'all';
 function playFrom(id,list,from){
   unlock(); fails=0; setSource(from); setQueue(list.map(s=>s.id),id);
   if(cur?.id===id&&curUrl){ if(audio.paused) audio.play().catch(()=>{}); renderNow(); prepare(); return openPlayer() }
-  goto(pos);
+  goto(pos).then(()=>{ if(cur?.id===id) openPlayer() });
 }
 function playFolder(mode){
   const f=folderBy(openId), l=f&&inFolder(f); if(!l?.length) return;
@@ -273,16 +273,59 @@ $('play').onclick=$('miniPlay').onclick=toggle; $('next').onclick=$('miniNext').
 $('shuffle').onclick=()=>{ shuffle=!shuffle; const f=folderBy(src); if(f){ f.mode=shuffle?'shuffle':'loop'; saveFolder(f).catch(()=>{}); renderFolders(); renderFolderMode() } else ls.set('shuffle',shuffle); if(cur){ queue=shuffle?[cur.id,...mix(base.filter(x=>x!==cur.id))]:[...base]; pos=queue.indexOf(cur.id); prepare() } renderModes(); toast(shuffle?'隨機播放':'依順序播放',1400) };
 $('repeat').onclick=()=>{ repeat={off:'all',all:'one',one:'off'}[repeat]; ls.set('repeat',repeat); renderModes(); prepare(); toast(LOOP[repeat],1400) };
 
-function setOpen(o){ $('player').classList.toggle('open',o); $('player').inert=!o; $('library').inert=$('folder').inert=$('mini').inert=o; document.body.style.overflow=o?'hidden':'' }
-function openPlayer(){ if(!cur||$('player').classList.contains('open')) return; setOpen(true); history.pushState({...history.state,player:1},''); $('close').focus({preventScroll:true}) }
-function closePlayer(){ if(!$('player').classList.contains('open')) return; history.state?.player?history.back():setOpen(false) }
+/* 播放畫面在歌單的右邊。full：全螢幕；drawer：滑到右邊、左側露出歌單；closed：收起來 */
+const P=$('player'), PEEK=76; let mode='closed';
+const wide=()=>P.offsetWidth, slideTo=x=>P.style.setProperty('--x',x+'px');
+function setMode(m,down=false){
+  if(mode==='closed'&&m!=='closed'&&P.classList.contains('down')){ P.classList.add('drag'); P.classList.remove('down'); void P.offsetWidth; P.classList.remove('drag') }
+  mode=m; P.classList.toggle('down',m==='closed'&&down); P.classList.toggle('open',m!=='closed'); slideTo(m==='full'?0:m==='drawer'?wide()-PEEK:wide());
+  document.body.classList.toggle('beside',m==='drawer'); document.body.style.overflow=m==='full'?'hidden':'';
+  P.inert=m==='closed'; $('library').inert=$('folder').inert=$('mini').inert=m==='full';
+  for(const c of P.children) if(c!==$('peek')) c.inert=m==='drawer'; $('peek').hidden=m!=='drawer';
+}
+function openPlayer(){
+  if(!cur||mode==='full') return; setMode('full'); history.pushState({...history.state,player:1},''); $('close').focus({preventScroll:true});
+  if(!ls.get('hint',false)){ ls.set('hint',true); setTimeout(()=>toast('往右滑，可以看左邊的歌單',3200),700) }
+}
+const leavePlayer=(m,down)=>{ if(mode==='closed') return; setMode(m,down); if(history.state?.player) history.back() };
+function closePlayer(down){ leavePlayer('closed',down===true) }
+$('miniOpen').onclick=openPlayer; $('close').onclick=()=>closePlayer(); $('peek').onclick=openPlayer;
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&!document.querySelector('dialog[open]')) closePlayer() });
+addEventListener('resize',()=>{ P.classList.add('drag'); setMode(mode,P.classList.contains('down')); void P.offsetWidth; P.classList.remove('drag') });
+
+/* 手勢：往右滑露出歌單，再往右滑收起，往左滑回到播放畫面，往下滑也能收起 */
+let sw=null;
+addEventListener('pointerdown',e=>{ sw=null; if(e.pointerType==='mouse'||!e.isPrimary||!cur||e.target.closest('#seek,dialog,input,select')) return; sw={id:e.pointerId,x:e.clientX,y:e.clientY,from:mode,axis:'',pts:[]} });
+addEventListener('pointermove',e=>{
+  if(!sw||e.pointerId!==sw.id) return; const dx=e.clientX-sw.x, dy=e.clientY-sw.y;
+  if(!sw.axis){
+    if(Math.hypot(dx,dy)<10) return;
+    sw.axis=Math.abs(dx)>Math.abs(dy)*1.2?'x':'y';
+    if(sw.axis==='x'){
+      if((sw.from==='full'&&dx<0)||(sw.from==='closed'&&dx>0)){ sw=null; return }
+      sw.x=e.clientX; sw.base=sw.from==='full'?0:sw.from==='drawer'?wide()-PEEK:wide();
+      if(sw.from==='closed'&&P.classList.contains('down')){ P.classList.add('drag'); P.classList.remove('down'); void P.offsetWidth }
+      P.classList.add('drag','open'); if(sw.from==='full') document.body.classList.add('beside'); try{ P.setPointerCapture(e.pointerId) }catch{}
+    }
+  }
+  if(sw.axis==='x'){ sw.now=Math.max(0,Math.min(wide(),sw.base+e.clientX-sw.x)); slideTo(sw.now); sw.pts.push([e.timeStamp,e.clientX]); if(sw.pts.length>5) sw.pts.shift() }
+});
+const endSwipe=(e,cancel)=>{
+  const g=sw; if(!g||e.pointerId!==g.id) return; sw=null;
+  if(g.axis==='y'){ if(!cancel&&g.from==='full'&&e.clientY-g.y>80) closePlayer(true); return }
+  if(g.axis!=='x') return; P.classList.remove('drag');
+  const w=wide(), a=g.pts[0], b=g.pts.at(-1), v=b&&b[0]>a[0]&&e.timeStamp-b[0]<80?(b[1]-a[1])/(b[0]-a[0]):0, x=(g.now??g.base), to=x+v*160, d=to-g.base;
+  let m=g.from; if(!cancel){ if(g.from==='full') m=x>w-PEEK/2?'closed':to>w*.24?'drawer':'full'; else if(g.from==='drawer') m=d<-40?'full':d>30?'closed':'drawer'; else m=d<-w*.24?'full':'closed' }
+  if(m===g.from) setMode(m); else if(m==='full') openPlayer(); else leavePlayer(m);
+};
+addEventListener('pointerup',e=>endSwipe(e,false)); addEventListener('pointercancel',e=>endSwipe(e,true));
 let listY=0;
 function showFolder(id){
   if(id===openId) return; if(!openId) listY=scrollY; openId=folderBy(id)?id:null;
   $('library').hidden=!!openId; $('folder').hidden=!openId; if(openId){ renderFolder(); scrollTo(0,0) } else{ renderFolders(); scrollTo(0,listY) }
 }
 function goFolder(id){ history.pushState({folder:id},''); showFolder(id); $('fBack').focus({preventScroll:true}) }
-addEventListener('popstate',()=>{ const s=history.state||{}; setOpen(!!s.player&&!!cur); showFolder(s.folder||null) });
+addEventListener('popstate',()=>{ const s=history.state||{}; if(s.player&&cur) setMode('full'); else if(mode==='full') setMode('closed'); showFolder(s.folder||null) });
 $('tabSongs').onclick=()=>setTab('songs'); $('tabFolders').onclick=()=>setTab('folders');
 $('folders').onclick=e=>{ const li=e.target.closest('li'); if(li) goFolder(li.dataset.id) };
 $('fBack').onclick=()=>history.back();
