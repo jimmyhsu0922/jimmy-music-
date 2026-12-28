@@ -393,6 +393,18 @@ $('eDel').onclick=async()=>{
   renderAll(); toast(`已刪除「${s.title}」`);
 };
 
+/* ---------- 避開右下角的 Netlify 標誌 ---------- */
+let badgeEl=null; const badgeSize=new ResizeObserver(()=>dodge()), badgeLook=new MutationObserver(()=>dodge());
+function dodge(){
+  const f=document.querySelector('#nl-badge-frame,body>iframe,html>iframe');
+  if(f!==badgeEl){ badgeSize.disconnect(); badgeLook.disconnect(); badgeEl=f; if(f){ badgeSize.observe(f); badgeLook.observe(f,{attributes:true,attributeFilter:['style','class','hidden']}) } }
+  let h=0; if(f){ const r=f.getBoundingClientRect(), c=getComputedStyle(f); if(r.height>120) return;   // 標誌展開成說明卡片時，版面不跟著跳
+    if(r.width>8&&r.height>8&&c.visibility!=='hidden'&&c.opacity!=='0'&&r.bottom>innerHeight*.7) h=Math.max(0,Math.ceil(innerHeight-r.top)) }
+  document.documentElement.style.setProperty('--badge',h+'px');
+}
+const badgeWatch=new MutationObserver(dodge); badgeWatch.observe(document.documentElement,{childList:true}); badgeWatch.observe(document.body,{childList:true});
+addEventListener('resize',dodge); dodge();
+
 /* ---------- 安裝與啟動 ---------- */
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

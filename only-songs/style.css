@@ -1,5 +1,5 @@
 :root{--h:215;
- --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+ --top:env(safe-area-inset-top,0px);--bot:max(env(safe-area-inset-bottom,0px),var(--badge,0px))}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:var(--ink);color-scheme:dark;-webkit-text-size-adjust:100%}
@@ -199,3 +199,10 @@ h1{transition:font-size .28s cubic-bezier(.2,.8,.2,1)}
 .beside .modes{gap:8px;padding-right:12px}
 .beside .modes .btn{font-size:21px;gap:5px;padding:0 4px}
 @media (max-width:360px){.beside .modes{grid-template-columns:1fr}}
+
+/* ---------- 避開右下角的 Netlify 標誌，--badge 由 app.js 量出來，沒有標誌時是 0 ---------- */
+#mini{transition:right .28s cubic-bezier(.2,.8,.2,1),bottom .2s}
+#art .cover{--u:min(calc(100vw - 52px),calc(100dvh - 400px - var(--badge,0px)),460px)}
+@media (orientation:landscape) and (max-height:520px){
+ #player{padding-bottom:max(12px,var(--badge,0px))}
+ #art .cover{--u:min(calc(100dvh - 48px - var(--badge,0px)),40vw)}}
