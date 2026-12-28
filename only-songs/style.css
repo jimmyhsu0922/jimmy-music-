@@ -206,3 +206,20 @@ h1{transition:font-size .28s cubic-bezier(.2,.8,.2,1)}
 @media (orientation:landscape) and (max-height:520px){
  #player{padding-bottom:max(12px,var(--badge,0px))}
  #art .cover{--u:min(calc(100dvh - 48px - var(--badge,0px)),40vw)}}
+
+/* ---------- 排序選單 ---------- */
+.row-tools .textbtn svg{width:20px;height:20px}
+.sortbox{position:relative}
+#sort{color:var(--soft);gap:4px;-webkit-text-stroke:inherit}
+#sort svg{transition:transform .16s}
+#sort[aria-expanded=true]{color:var(--key)}
+#sort[aria-expanded=true] svg{transform:rotate(180deg)}
+#sortMenu{position:absolute;z-index:2;right:-8px;top:100%;width:190px;padding:6px;background:var(--raise);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgb(5 9 18/.6);transform-origin:100% 0;animation:drop .16s cubic-bezier(.2,.8,.2,1)}
+#sortMenu button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0 12px;border-radius:9px;font-size:24px;text-align:left}
+#sortMenu button+button{margin-top:2px}
+#sortMenu svg{width:20px;height:20px;visibility:hidden}
+#sortMenu [aria-checked=true]{color:var(--key)}
+#sortMenu [aria-checked=true] svg{visibility:visible}
+#sortMenu button:active{background:var(--line)}
+@keyframes drop{from{opacity:0;transform:scale(.94)}}
+@media (prefers-reduced-motion:reduce){#sortMenu{animation:none}}
